@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding: Lessons Learned & Mini Apps</title>
+
+    <!-- Fonts: Clash Display + Satoshi from Fontshare -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+    <!-- JetBrains Mono for code blocks -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           CSS CUSTOM PROPERTIES (NEON CYBER THEME)
+           Change these to change the whole look
+           =========================================== */
+        :root {
+            /* Colors */
+            --bg-deep: #0a0f1c;
+            --bg-surface: #111827;
+            --bg-card: #151d2e;
+            --cyan: #00ffcc;
+            --magenta: #ff00aa;
+            --violet: #7c3aed;
+            --text-primary: #e0e8ff;
+            --text-secondary: #7a8baa;
+            --text-dim: #4a5568;
+            --glow-cyan: rgba(0, 255, 204, 0.15);
+            --glow-magenta: rgba(255, 0, 170, 0.1);
+
+            /* Typography — all clamp() */
+            --font-display: 'Clash Display', sans-serif;
+            --font-body: 'Satoshi', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --title-size: clamp(2rem, 6vw, 5rem);
+            --h2-size: clamp(1.5rem, 4vw, 3rem);
+            --h3-size: clamp(1rem, 2vw, 1.5rem);
+            --body-size: clamp(0.75rem, 1.3vw, 1.05rem);
+            --small-size: clamp(0.6rem, 0.9vw, 0.8rem);
+            --code-size: clamp(0.65rem, 1vw, 0.85rem);
+
+            /* Spacing — all clamp() */
+            --slide-padding: clamp(1.5rem, 5vw, 5rem);
+            --content-gap: clamp(0.75rem, 2vw, 2rem);
+            --element-gap: clamp(0.3rem, 1vw, 1rem);
+
+            /* Animation */
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-normal: 0.6s;
+        }
+
+        /* ===========================================
+           RESET
+           =========================================== */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        /* ===========================================
+           VIEWPORT FITTING: MANDATORY BASE STYLES
+           =========================================== */
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+        html {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            max-height: 100%;
+            overflow: hidden;
+            padding: var(--slide-padding);
+        }
+        .card, .container, .content-box {
+            max-width: min(90vw, 1000px);
+            max-height: min(80vh, 700px);
+        }
+        .feature-list, .bullet-list {
+            gap: clamp(0.4rem, 1vh, 1rem);
+        }
+        .feature-list li, .bullet-list li {
+            font-size: var(--body-size);
+            line-height: 1.4;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+            gap: clamp(0.5rem, 1.5vw, 1rem);
+        }
+        img, .image-container {
+            max-width: 100%;
+            max-height: min(50vh, 400px);
+            object-fit: contain;
+        }
+
+        /* Short viewports (< 700px height) */
+        @media (max-height: 700px) {
+            :root {
+                --slide-padding: clamp(0.75rem, 3vw, 2rem);
+                --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+                --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+                --h2-size: clamp(1rem, 3vw, 1.75rem);
+            }
+        }
+        /* Very short viewports (< 600px height) */
+        @media (max-height: 600px) {
+            :root {
+                --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+                --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+                --title-size: clamp(1.1rem, 4vw, 2rem);
+                --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+            }
+            .nav-dots, .keyboard-hint, .decorative { display: none; }
+        }
+        /* Extremely short (landscape phones, < 500px height) */
+        @media (max-height: 500px) {
+            :root {
+                --slide-padding: clamp(0.4rem, 2vw, 1rem);
+                --title-size: clamp(1rem, 3.5vw, 1.5rem);
+                --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+                --body-size: clamp(0.65rem, 1vw, 0.85rem);
+            }
+        }
+        /* Narrow viewports (< 600px width) */
+        @media (max-width: 600px) {
+            :root { --title-size: clamp(1.25rem, 7vw, 2.5rem); }
+            .grid { grid-template-columns: 1fr; }
+        }
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+            html { scroll-behavior: auto; }
+        }
+
+        /* ===========================================
+           BODY & GLOBAL STYLES
+           =========================================== */
+        body {
+            font-family: var(--font-body);
+            background: var(--bg-deep);
+            color: var(--text-primary);
+        }
+
+        /* ===========================================
+           GRID BACKGROUND (all slides)
+           =========================================== */
+        .slide::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,255,204,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,204,0.025) 1px, transparent 1px);
+            background-size: clamp(30px, 4vw, 60px) clamp(30px, 4vw, 60px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .slide > * { position: relative; z-index: 1; }
+
+        /* ===========================================
+           FLOATING GLOW ORBS (ambient light)
+           =========================================== */
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(clamp(50px, 10vw, 120px));
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .glow-orb.cyan {
+            width: clamp(150px, 25vw, 350px);
+            height: clamp(150px, 25vw, 350px);
+            background: var(--cyan);
+        }
+        .glow-orb.magenta {
+            width: clamp(120px, 20vw, 280px);
+            height: clamp(120px, 20vw, 280px);
+            background: var(--magenta);
+        }
+        .glow-orb.violet {
+            width: clamp(100px, 15vw, 200px);
+            height: clamp(100px, 15vw, 200px);
+            background: var(--violet);
+        }
+
+        /* ===========================================
+           TYPOGRAPHY
+           =========================================== */
+        h1 {
+            font-family: var(--font-display);
+            font-size: var(--title-size);
+            font-weight: 700;
+            line-height: 1;
+            letter-spacing: -0.02em;
+        }
+        h2 {
+            font-family: var(--font-display);
+            font-size: var(--h2-size);
+            font-weight: 600;
+            line-height: 1.1;
+            letter-spacing: -0.01em;
+        }
+        h3 {
+            font-family: var(--font-display);
+            font-size: var(--h3-size);
+            font-weight: 500;
+        }
+        p, li {
+            font-size: var(--body-size);
+            line-height: 1.6;
+            color: var(--text-secondary);
+        }
+        .mono {
+            font-family: var(--font-mono);
+            font-size: var(--code-size);
+        }
+
+        /* Gradient text effect */
+        .gradient-text {
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--cyan) 50%, var(--magenta) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .cyan-text { color: var(--cyan); }
+        .magenta-text { color: var(--magenta); }
+
+        /* ===========================================
+           LABEL / BADGE
+           =========================================== */
+        .label {
+            display: inline-block;
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: clamp(0.15rem, 0.4vw, 0.3rem) clamp(0.5rem, 1.2vw, 1rem);
+            font-size: var(--small-size);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            font-family: var(--font-mono);
+            margin-bottom: var(--content-gap);
+        }
+        .label.magenta {
+            border-color: var(--magenta);
+            color: var(--magenta);
+        }
+
+        /* ===========================================
+           NEON CARDS
+           =========================================== */
+        .neon-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 255, 204, 0.1);
+            border-radius: clamp(8px, 1vw, 14px);
+            padding: clamp(1rem, 2vw, 1.8rem);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+        .neon-card:hover {
+            border-color: rgba(0, 255, 204, 0.3);
+            box-shadow: 0 0 clamp(15px, 2vw, 30px) var(--glow-cyan);
+        }
+        .neon-card h3 {
+            margin-bottom: clamp(0.3rem, 0.7vw, 0.6rem);
+            color: var(--text-primary);
+        }
+        .neon-card .icon {
+            font-size: clamp(1.2rem, 2vw, 1.8rem);
+            margin-bottom: clamp(0.3rem, 0.7vw, 0.6rem);
+        }
+
+        /* ===========================================
+           BULLET LIST STYLE
+           =========================================== */
+        .cyber-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(0.5rem, 1.2vh, 1rem);
+        }
+        .cyber-list li {
+            padding-left: clamp(1rem, 2vw, 1.8rem);
+            position: relative;
+        }
+        .cyber-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: clamp(0.4rem, 0.8vw, 0.6rem);
+            width: clamp(6px, 0.6vw, 8px);
+            height: clamp(6px, 0.6vw, 8px);
+            background: var(--cyan);
+            border-radius: 2px;
+            box-shadow: 0 0 6px var(--cyan);
+        }
+
+        /* ===========================================
+           CODE BLOCK
+           =========================================== */
+        .code-block {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 255, 204, 0.08);
+            border-radius: clamp(6px, 0.8vw, 10px);
+            padding: clamp(0.8rem, 1.5vw, 1.5rem);
+            font-family: var(--font-mono);
+            font-size: var(--code-size);
+            line-height: 1.7;
+            color: var(--text-secondary);
+            overflow: hidden;
+        }
+        .code-block .keyword { color: var(--magenta); }
+        .code-block .string { color: var(--cyan); }
+        .code-block .comment { color: var(--text-dim); }
+        .code-block .fn { color: #fbbf24; }
+
+        /* ===========================================
+           MINI APP SHOWCASE CARD
+           =========================================== */
+        .app-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 255, 204, 0.08);
+            border-radius: clamp(10px, 1.2vw, 16px);
+            padding: clamp(1.2rem, 2.5vw, 2.2rem);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(0.5rem, 1vw, 1rem);
+            position: relative;
+            overflow: hidden;
+        }
+        .app-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--cyan), var(--magenta));
+        }
+        .app-card .app-name {
+            font-family: var(--font-display);
+            font-size: var(--h3-size);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .app-card .app-desc {
+            font-size: var(--body-size);
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        .app-card .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: clamp(0.3rem, 0.5vw, 0.5rem);
+        }
+        .tech-tag {
+            font-family: var(--font-mono);
+            font-size: clamp(0.5rem, 0.7vw, 0.65rem);
+            padding: clamp(0.1rem, 0.2vw, 0.2rem) clamp(0.4rem, 0.6vw, 0.6rem);
+            background: rgba(0, 255, 204, 0.08);
+            border: 1px solid rgba(0, 255, 204, 0.15);
+            border-radius: 100px;
+            color: var(--cyan);
+            letter-spacing: 0.05em;
+        }
+
+        /* ===========================================
+           SLIDE NUMBER
+           =========================================== */
+        .slide-num {
+            position: absolute;
+            bottom: clamp(1rem, 2vw, 2rem);
+            right: clamp(1.5rem, 3vw, 3rem);
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            color: var(--text-dim);
+            letter-spacing: 0.1em;
+            z-index: 2;
+        }
+
+        /* ===========================================
+           PROGRESS BAR
+           =========================================== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--cyan), var(--magenta));
+            width: 0%;
+            z-index: 9999;
+            transition: width 0.3s ease;
+        }
+
+        /* ===========================================
+           NAV DOTS
+           =========================================== */
+        .nav-dots {
+            position: fixed;
+            right: clamp(0.5rem, 1.5vw, 1.5rem);
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: clamp(6px, 0.8vh, 10px);
+            z-index: 9998;
+        }
+        .nav-dot {
+            width: clamp(6px, 0.5vw, 8px);
+            height: clamp(6px, 0.5vw, 8px);
+            border-radius: 50%;
+            background: var(--text-dim);
+            cursor: pointer;
+            transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+            border: none;
+            padding: 0;
+        }
+        .nav-dot.active {
+            background: var(--cyan);
+            box-shadow: 0 0 8px var(--cyan);
+            transform: scale(1.3);
+        }
+
+        /* ===========================================
+           SCROLL-TRIGGERED REVEAL ANIMATIONS
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+        .reveal-scale {
+            opacity: 0;
+            transform: scale(0.92);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+        .slide.visible .reveal,
+        .slide.visible .reveal-scale {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        /* Stagger children */
+        .slide.visible .reveal:nth-child(1),
+        .slide.visible .reveal-scale:nth-child(1) { transition-delay: 0.05s; }
+        .slide.visible .reveal:nth-child(2),
+        .slide.visible .reveal-scale:nth-child(2) { transition-delay: 0.15s; }
+        .slide.visible .reveal:nth-child(3),
+        .slide.visible .reveal-scale:nth-child(3) { transition-delay: 0.25s; }
+        .slide.visible .reveal:nth-child(4),
+        .slide.visible .reveal-scale:nth-child(4) { transition-delay: 0.35s; }
+        .slide.visible .reveal:nth-child(5),
+        .slide.visible .reveal-scale:nth-child(5) { transition-delay: 0.45s; }
+        .slide.visible .reveal:nth-child(6),
+        .slide.visible .reveal-scale:nth-child(6) { transition-delay: 0.55s; }
+
+        /* ===========================================
+           TITLE SLIDE SPECIAL ANIMATIONS
+           =========================================== */
+        .title-slide h1 {
+            animation: titleGlow 1s var(--ease-out-expo) 0.3s both;
+        }
+        .title-slide .label {
+            animation: glowFadeIn 0.8s ease-out 0.1s both;
+        }
+        .title-slide .tagline {
+            animation: fadeUp 0.8s ease-out 0.6s both;
+        }
+        @keyframes titleGlow {
+            from { opacity: 0; transform: scale(0.95); filter: blur(8px); }
+            to { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+        @keyframes glowFadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 0.5; transform: translateY(0); }
+        }
+
+        /* Floating orb animation */
+        @keyframes orbDrift {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(15px, -20px); }
+            66% { transform: translate(-10px, 10px); }
+        }
+        .glow-orb { animation: orbDrift 12s ease-in-out infinite; }
+
+        /* ===========================================
+           SLIDE-SPECIFIC LAYOUTS
+           =========================================== */
+
+        /* -- Title Slide -- */
+        .title-slide .slide-content {
+            align-items: center;
+            text-align: center;
+        }
+        .title-slide .tagline {
+            max-width: 550px;
+            opacity: 0.5;
+        }
+
+        /* -- Two-column layout -- */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: clamp(1.5rem, 3vw, 3rem);
+            align-items: start;
+            width: 100%;
+        }
+        @media (max-width: 700px) {
+            .two-col { grid-template-columns: 1fr; }
+        }
+
+        /* -- Quote slide -- */
+        .quote {
+            font-family: var(--font-display);
+            font-size: clamp(1.2rem, 2.5vw, 2rem);
+            font-weight: 500;
+            line-height: 1.4;
+            color: var(--text-primary);
+            max-width: 750px;
+            position: relative;
+            padding-left: clamp(1rem, 2vw, 2rem);
+        }
+        .quote::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, var(--cyan), var(--magenta));
+            border-radius: 2px;
+        }
+        .quote-attr {
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            color: var(--text-dim);
+            margin-top: clamp(0.5rem, 1vw, 1rem);
+            letter-spacing: 0.05em;
+        }
+
+        /* -- Full-width heading + content -- */
+        .slide-header {
+            margin-bottom: var(--content-gap);
+        }
+        .slide-header h2 {
+            margin-bottom: clamp(0.2rem, 0.5vw, 0.5rem);
+        }
+        .slide-header p {
+            color: var(--text-dim);
+            font-size: var(--small-size);
+        }
+
+        /* -- Takeaway numbers -- */
+        .takeaway-num {
+            font-family: var(--font-display);
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            font-weight: 700;
+            color: var(--cyan);
+            line-height: 1;
+            text-shadow: 0 0 20px var(--glow-cyan);
+        }
+        .takeaway-item {
+            display: flex;
+            gap: clamp(0.8rem, 1.5vw, 1.5rem);
+            align-items: flex-start;
+        }
+        .takeaway-text h3 { margin-bottom: clamp(0.1rem, 0.3vw, 0.3rem); }
+
+        /* -- End slide -- */
+        .end-slide .slide-content {
+            align-items: center;
+            text-align: center;
+        }
+        .end-prompt {
+            font-family: var(--font-mono);
+            font-size: var(--body-size);
+            color: var(--cyan);
+            margin-top: var(--content-gap);
+            display: flex;
+            align-items: center;
+            gap: 0.5em;
+        }
+        .blink-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            background: var(--cyan);
+            animation: cursorBlink 1s step-end infinite;
+        }
+        @keyframes cursorBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* ===========================================
+           INLINE EDITING
+           =========================================== */
+        .edit-hotzone {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 80px;
+            height: 80px;
+            z-index: 10000;
+            cursor: pointer;
+        }
+        .edit-toggle {
+            position: fixed;
+            top: clamp(0.5rem, 1vw, 1rem);
+            left: clamp(0.5rem, 1vw, 1rem);
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 255, 204, 0.2);
+            color: var(--cyan);
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            padding: clamp(0.3rem, 0.5vw, 0.5rem) clamp(0.6rem, 1vw, 1rem);
+            border-radius: 6px;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease, background 0.3s ease;
+            z-index: 10001;
+            letter-spacing: 0.05em;
+        }
+        .edit-toggle.show,
+        .edit-toggle.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .edit-toggle.active {
+            background: var(--cyan);
+            color: var(--bg-deep);
+            border-color: var(--cyan);
+        }
+        .edit-toggle:hover {
+            background: rgba(0, 255, 204, 0.15);
+        }
+        .edit-toggle.active:hover {
+            background: var(--cyan);
+        }
+
+        /* Editable element highlight in edit mode */
+        body.edit-mode [contenteditable="true"] {
+            outline: 1px dashed rgba(0, 255, 204, 0.3);
+            outline-offset: 4px;
+            cursor: text;
+            border-radius: 4px;
+        }
+        body.edit-mode [contenteditable="true"]:focus {
+            outline-color: var(--cyan);
+            box-shadow: 0 0 12px var(--glow-cyan);
+        }
+
+        /* Save notification */
+        .save-toast {
+            position: fixed;
+            bottom: clamp(1rem, 2vw, 2rem);
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 255, 204, 0.3);
+            color: var(--cyan);
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            padding: clamp(0.4rem, 0.6vw, 0.6rem) clamp(0.8rem, 1.5vw, 1.5rem);
+            border-radius: 8px;
+            z-index: 10002;
+            transition: transform 0.4s var(--ease-out-expo);
+            pointer-events: none;
+        }
+        .save-toast.visible {
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <!-- Progress bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navigation dots -->
+    <nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+
+    <!-- Edit mode controls -->
+    <div class="edit-hotzone" id="editHotzone"></div>
+    <button class="edit-toggle" id="editToggle">EDIT</button>
+    <div class="save-toast" id="saveToast">Saved to localStorage</div>
+
+    <!-- ===========================================
+         SLIDE 1: TITLE
+         =========================================== -->
+    <section class="slide title-slide" data-slide="0">
+        <div class="glow-orb cyan" style="top: 8%; right: 12%;"></div>
+        <div class="glow-orb magenta" style="bottom: 15%; left: 8%;"></div>
+        <div class="slide-content">
+            <div class="label">Internal Presentation</div>
+            <h1 class="gradient-text">Vibe Coding</h1>
+            <p class="tagline">Lessons learned and mini apps built with AI-assisted development</p>
+        </div>
+        <span class="slide-num">01 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 2: WHAT IS VIBE CODING?
+         =========================================== -->
+    <section class="slide" data-slide="1">
+        <div class="glow-orb violet" style="top: 20%; right: 5%; opacity: 0.08;"></div>
+        <div class="slide-content">
+            <div class="slide-header reveal">
+                <div class="label">Definition</div>
+                <h2>What is <span class="cyan-text">Vibe Coding</span>?</h2>
+            </div>
+            <div class="two-col">
+                <div class="reveal" style="transition-delay: 0.15s;">
+                    <div class="quote">
+                        You describe what you want in natural language, and AI writes the code. You read just enough to confirm direction, then keep prompting.
+                    </div>
+                    <p class="quote-attr">The core loop</p>
+                </div>
+                <ul class="cyber-list reveal" style="transition-delay: 0.3s;">
+                    <li>Conversational coding with AI assistants</li>
+                    <li>Focus on intent, not syntax</li>
+                    <li>Fast prototyping over perfection</li>
+                    <li>Ship small things quickly</li>
+                </ul>
+            </div>
+        </div>
+        <span class="slide-num">02 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 3: MY APPROACH
+         =========================================== -->
+    <section class="slide" data-slide="2">
+        <div class="glow-orb cyan" style="bottom: 10%; right: 15%; opacity: 0.08;"></div>
+        <div class="slide-content">
+            <div class="slide-header reveal">
+                <div class="label magenta">Workflow</div>
+                <h2>How I Approach It</h2>
+            </div>
+            <div class="code-block reveal" style="transition-delay: 0.2s;">
+                <span class="comment">// My vibe coding loop</span><br>
+                <span class="keyword">while</span> (building) {<br>
+                &nbsp;&nbsp;<span class="fn">describe</span>(<span class="string">"what I want in plain English"</span>);<br>
+                &nbsp;&nbsp;<span class="fn">review</span>(ai_output);&nbsp;&nbsp;<span class="comment">// quick scan, not line-by-line</span><br>
+                &nbsp;&nbsp;<span class="fn">test</span>(result);&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// does it do the thing?</span><br>
+                &nbsp;&nbsp;<span class="fn">iterate</span>();&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// refine or move on</span><br>
+                }
+            </div>
+            <p class="reveal" style="transition-delay: 0.35s; margin-top: var(--content-gap); color: var(--text-dim);">The key: stay in the flow. Don't context-switch into debugging mode unless you have to.</p>
+        </div>
+        <span class="slide-num">03 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 4: KEY LESSONS
+         =========================================== -->
+    <section class="slide" data-slide="3">
+        <div class="glow-orb magenta" style="top: 5%; left: 10%; opacity: 0.08;"></div>
+        <div class="slide-content">
+            <div class="slide-header reveal">
+                <div class="label">Insights</div>
+                <h2>Key Lessons Learned</h2>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: clamp(0.8rem, 1.5vh, 1.2rem);">
+                <div class="takeaway-item reveal" style="transition-delay: 0.1s;">
+                    <span class="takeaway-num">01</span>
+                    <div class="takeaway-text">
+                        <h3>Be specific with prompts</h3>
+                        <p>Vague requests produce vague code. The more context you give, the better the output.</p>
+                    </div>
+                </div>
+                <div class="takeaway-item reveal" style="transition-delay: 0.2s;">
+                    <span class="takeaway-num">02</span>
+                    <div class="takeaway-text">
+                        <h3>Start small, then expand</h3>
+                        <p>Build one feature at a time. Trying to generate an entire app in one prompt rarely works well.</p>
+                    </div>
+                </div>
+                <div class="takeaway-item reveal" style="transition-delay: 0.3s;">
+                    <span class="takeaway-num">03</span>
+                    <div class="takeaway-text">
+                        <h3>You still need to understand the code</h3>
+                        <p>AI writes it, but you own it. Debugging still requires you to read and reason.</p>
+                    </div>
+                </div>
+                <div class="takeaway-item reveal" style="transition-delay: 0.4s;">
+                    <span class="takeaway-num">04</span>
+                    <div class="takeaway-text">
+                        <h3>Perfect is the enemy of shipped</h3>
+                        <p>Vibe coding shines for getting something working fast. Polish later.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <span class="slide-num">04 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 5: MINI APPS SHOWCASE (Part 1)
+         =========================================== -->
+    <section class="slide" data-slide="4">
+        <div class="glow-orb cyan" style="top: 50%; left: 5%; opacity: 0.06;"></div>
+        <div class="slide-content">
+            <div class="slide-header reveal">
+                <div class="label">Showcase</div>
+                <h2>Mini Apps I Built</h2>
+            </div>
+            <div class="grid reveal-scale" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: clamp(0.8rem, 1.5vw, 1.5rem); transition-delay: 0.15s;">
+                <div class="app-card">
+                    <span class="app-name">Markdown Previewer</span>
+                    <p class="app-desc">Live-preview markdown editor with syntax highlighting and export to HTML.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">HTML/CSS/JS</span>
+                        <span class="tech-tag">Marked.js</span>
+                    </div>
+                </div>
+                <div class="app-card">
+                    <span class="app-name">Habit Tracker</span>
+                    <p class="app-desc">Daily habit tracker with streaks, heatmap visualization, and localStorage persistence.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">React</span>
+                        <span class="tech-tag">LocalStorage</span>
+                    </div>
+                </div>
+                <div class="app-card">
+                    <span class="app-name">Color Palette Generator</span>
+                    <p class="app-desc">Generate harmonious color palettes from a base color with copy-to-clipboard support.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">Vanilla JS</span>
+                        <span class="tech-tag">HSL Math</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <span class="slide-num">05 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 6: MINI APPS SHOWCASE (Part 2)
+         =========================================== -->
+    <section class="slide" data-slide="5">
+        <div class="glow-orb violet" style="bottom: 20%; right: 8%; opacity: 0.08;"></div>
+        <div class="slide-content">
+            <div class="slide-header reveal">
+                <div class="label magenta">More Apps</div>
+                <h2>And a Few More...</h2>
+            </div>
+            <div class="grid reveal-scale" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: clamp(0.8rem, 1.5vw, 1.5rem); transition-delay: 0.15s;">
+                <div class="app-card">
+                    <span class="app-name">Pomodoro Timer</span>
+                    <p class="app-desc">Focus timer with customizable intervals, sound alerts, and session history.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">HTML/CSS/JS</span>
+                        <span class="tech-tag">Web Audio</span>
+                    </div>
+                </div>
+                <div class="app-card">
+                    <span class="app-name">API Status Dashboard</span>
+                    <p class="app-desc">Real-time dashboard that pings endpoints and shows uptime with response time graphs.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">Python</span>
+                        <span class="tech-tag">Flask</span>
+                        <span class="tech-tag">Chart.js</span>
+                    </div>
+                </div>
+                <div class="app-card">
+                    <span class="app-name">Expense Splitter</span>
+                    <p class="app-desc">Split bills among friends with uneven splits, tips, and a shareable summary.</p>
+                    <div class="tech-stack">
+                        <span class="tech-tag">React</span>
+                        <span class="tech-tag">Tailwind</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <span class="slide-num">06 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 7: TIPS & BEST PRACTICES
+         =========================================== -->
+    <section class="slide" data-slide="6">
+        <div class="glow-orb cyan" style="top: 10%; right: 20%; opacity: 0.06;"></div>
+        <div class="slide-content">
+            <div class="slide-header reveal">
+                <div class="label">Tips</div>
+                <h2>What Works Best</h2>
+            </div>
+            <div class="two-col">
+                <div class="neon-card reveal" style="transition-delay: 0.1s;">
+                    <div class="icon">&#x1f3af;</div>
+                    <h3>Scope Ruthlessly</h3>
+                    <p>Define the smallest version of what you need. Build that first, then layer on complexity.</p>
+                </div>
+                <div class="neon-card reveal" style="transition-delay: 0.2s;">
+                    <div class="icon">&#x1f504;</div>
+                    <h3>Iterate in Small Loops</h3>
+                    <p>Prompt, check, adjust. Each cycle should be under 5 minutes. Stay in the flow state.</p>
+                </div>
+                <div class="neon-card reveal" style="transition-delay: 0.3s;">
+                    <div class="icon">&#x1f9ea;</div>
+                    <h3>Test as You Go</h3>
+                    <p>Don't save all testing for the end. Verify each piece works before moving on.</p>
+                </div>
+                <div class="neon-card reveal" style="transition-delay: 0.4s;">
+                    <div class="icon">&#x1f4dd;</div>
+                    <h3>Keep Good Prompts</h3>
+                    <p>Save prompts that produce great results. Build a personal library of patterns that work.</p>
+                </div>
+            </div>
+        </div>
+        <span class="slide-num">07 / 08</span>
+    </section>
+
+    <!-- ===========================================
+         SLIDE 8: CLOSING
+         =========================================== -->
+    <section class="slide end-slide" data-slide="7">
+        <div class="glow-orb cyan" style="top: 30%; right: 25%; opacity: 0.1;"></div>
+        <div class="glow-orb magenta" style="bottom: 25%; left: 20%; opacity: 0.08;"></div>
+        <div class="slide-content">
+            <div class="label reveal">End</div>
+            <h1 class="gradient-text reveal" style="transition-delay: 0.1s;">Start Vibing</h1>
+            <p class="reveal" style="transition-delay: 0.25s; max-width: 500px; text-align: center;">The barrier to building has never been lower.<br>Pick an idea, open your AI tool, and ship something today.</p>
+            <div class="end-prompt reveal" style="transition-delay: 0.4s;">
+                <span>$</span> <span>ask me anything</span><span class="blink-cursor"></span>
+            </div>
+        </div>
+        <span class="slide-num">08 / 08</span>
+    </section>
+
+    <!-- ===========================================
+       JAVASCRIPT: Slide Controller + Inline Editing
+       =========================================== -->
+    <script>
+        /* ===========================================
+           SLIDE PRESENTATION CONTROLLER
+           Handles navigation, scroll, keyboard, touch
+           =========================================== */
+        class SlidePresentation {
+            constructor() {
+                this.slides = document.querySelectorAll('.slide');
+                this.currentSlide = 0;
+                this.isScrolling = false;
+                this.scrollCooldown = 800;
+
+                this.setupIntersectionObserver();
+                this.setupKeyboardNav();
+                this.setupTouchNav();
+                this.setupWheelNav();
+                this.setupProgressBar();
+                this.setupNavDots();
+            }
+
+            /* Intersection Observer: add .visible when slide enters viewport */
+            setupIntersectionObserver() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            const idx = parseInt(entry.target.dataset.slide);
+                            if (!isNaN(idx)) {
+                                this.currentSlide = idx;
+                                this.updateNavDots();
+                                this.updateProgressBar();
+                            }
+                        }
+                    });
+                }, { threshold: 0.5 });
+
+                this.slides.forEach(slide => observer.observe(slide));
+            }
+
+            /* Keyboard: arrows, space, page up/down */
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    // Skip if user is editing text
+                    if (e.target.getAttribute('contenteditable') === 'true') return;
+
+                    switch (e.key) {
+                        case 'ArrowDown':
+                        case 'ArrowRight':
+                        case ' ':
+                        case 'PageDown':
+                            e.preventDefault();
+                            this.goToSlide(this.currentSlide + 1);
+                            break;
+                        case 'ArrowUp':
+                        case 'ArrowLeft':
+                        case 'PageUp':
+                            e.preventDefault();
+                            this.goToSlide(this.currentSlide - 1);
+                            break;
+                        case 'Home':
+                            e.preventDefault();
+                            this.goToSlide(0);
+                            break;
+                        case 'End':
+                            e.preventDefault();
+                            this.goToSlide(this.slides.length - 1);
+                            break;
+                    }
+                });
+            }
+
+            /* Touch/swipe support */
+            setupTouchNav() {
+                let touchStartY = 0;
+                document.addEventListener('touchstart', (e) => {
+                    touchStartY = e.touches[0].clientY;
+                }, { passive: true });
+                document.addEventListener('touchend', (e) => {
+                    const diff = touchStartY - e.changedTouches[0].clientY;
+                    if (Math.abs(diff) > 50) {
+                        this.goToSlide(this.currentSlide + (diff > 0 ? 1 : -1));
+                    }
+                }, { passive: true });
+            }
+
+            /* Mouse wheel with cooldown */
+            setupWheelNav() {
+                document.addEventListener('wheel', (e) => {
+                    if (this.isScrolling) return;
+                    if (Math.abs(e.deltaY) < 30) return;
+                    this.isScrolling = true;
+                    this.goToSlide(this.currentSlide + (e.deltaY > 0 ? 1 : -1));
+                    setTimeout(() => { this.isScrolling = false; }, this.scrollCooldown);
+                }, { passive: true });
+            }
+
+            /* Progress bar */
+            setupProgressBar() {
+                this.progressBar = document.getElementById('progressBar');
+                this.updateProgressBar();
+            }
+            updateProgressBar() {
+                const pct = ((this.currentSlide) / (this.slides.length - 1)) * 100;
+                this.progressBar.style.width = pct + '%';
+            }
+
+            /* Navigation dots */
+            setupNavDots() {
+                const container = document.getElementById('navDots');
+                this.slides.forEach((_, i) => {
+                    const dot = document.createElement('button');
+                    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+                    dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+                    dot.addEventListener('click', () => this.goToSlide(i));
+                    container.appendChild(dot);
+                });
+                this.dots = container.querySelectorAll('.nav-dot');
+            }
+            updateNavDots() {
+                this.dots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === this.currentSlide);
+                });
+            }
+
+            /* Navigate to a specific slide */
+            goToSlide(index) {
+                if (index < 0 || index >= this.slides.length) return;
+                this.currentSlide = index;
+                this.slides[index].scrollIntoView({ behavior: 'smooth' });
+                this.updateNavDots();
+                this.updateProgressBar();
+            }
+        }
+
+        /* ===========================================
+           INLINE EDITOR
+           Hover hotzone + E key + contenteditable
+           =========================================== */
+        class InlineEditor {
+            constructor() {
+                this.isActive = false;
+                this.editToggle = document.getElementById('editToggle');
+                this.saveToast = document.getElementById('saveToast');
+                this.storageKey = 'vibe-coding-presentation';
+
+                this.setupHotzone();
+                this.setupToggle();
+                this.setupKeyboard();
+                this.loadSaved();
+            }
+
+            /* JS-based hover with 400ms delay (not CSS sibling selector) */
+            setupHotzone() {
+                const hotzone = document.getElementById('editHotzone');
+                let hideTimeout = null;
+
+                hotzone.addEventListener('mouseenter', () => {
+                    clearTimeout(hideTimeout);
+                    this.editToggle.classList.add('show');
+                });
+                hotzone.addEventListener('mouseleave', () => {
+                    hideTimeout = setTimeout(() => {
+                        if (!this.isActive) this.editToggle.classList.remove('show');
+                    }, 400);
+                });
+                this.editToggle.addEventListener('mouseenter', () => {
+                    clearTimeout(hideTimeout);
+                });
+                this.editToggle.addEventListener('mouseleave', () => {
+                    hideTimeout = setTimeout(() => {
+                        if (!this.isActive) this.editToggle.classList.remove('show');
+                    }, 400);
+                });
+                hotzone.addEventListener('click', () => {
+                    this.toggleEditMode();
+                });
+            }
+
+            setupToggle() {
+                this.editToggle.addEventListener('click', () => {
+                    this.toggleEditMode();
+                });
+            }
+
+            setupKeyboard() {
+                document.addEventListener('keydown', (e) => {
+                    // E key toggles edit mode (skip when editing text)
+                    if ((e.key === 'e' || e.key === 'E') && !e.target.getAttribute('contenteditable')) {
+                        this.toggleEditMode();
+                    }
+                    // Ctrl+S / Cmd+S saves in edit mode
+                    if ((e.ctrlKey || e.metaKey) && e.key === 's' && this.isActive) {
+                        e.preventDefault();
+                        this.save();
+                    }
+                });
+            }
+
+            toggleEditMode() {
+                this.isActive = !this.isActive;
+                document.body.classList.toggle('edit-mode', this.isActive);
+                this.editToggle.classList.toggle('active', this.isActive);
+                this.editToggle.textContent = this.isActive ? 'EDITING' : 'EDIT';
+
+                // Make text elements editable
+                const editables = document.querySelectorAll('h1, h2, h3, p, li, .app-name, .app-desc, .quote, .quote-attr, .label, .tagline');
+                editables.forEach(el => {
+                    if (this.isActive) {
+                        el.setAttribute('contenteditable', 'true');
+                    } else {
+                        el.removeAttribute('contenteditable');
+                        this.save();
+                    }
+                });
+            }
+
+            save() {
+                const data = {};
+                const editables = document.querySelectorAll('h1, h2, h3, p, li, .app-name, .app-desc, .quote, .quote-attr, .label, .tagline');
+                editables.forEach((el, i) => {
+                    data[i] = el.innerHTML;
+                });
+                localStorage.setItem(this.storageKey, JSON.stringify(data));
+                this.showToast();
+            }
+
+            loadSaved() {
+                const saved = localStorage.getItem(this.storageKey);
+                if (!saved) return;
+                try {
+                    const data = JSON.parse(saved);
+                    const editables = document.querySelectorAll('h1, h2, h3, p, li, .app-name, .app-desc, .quote, .quote-attr, .label, .tagline');
+                    editables.forEach((el, i) => {
+                        if (data[i] !== undefined) el.innerHTML = data[i];
+                    });
+                } catch (e) { /* ignore corrupt data */ }
+            }
+
+            showToast() {
+                this.saveToast.classList.add('visible');
+                setTimeout(() => this.saveToast.classList.remove('visible'), 2000);
+            }
+        }
+
+        /* Initialize everything */
+        const presentation = new SlidePresentation();
+        const editor = new InlineEditor();
+    </script>
+</body>
+</html>
